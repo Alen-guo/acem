@@ -282,7 +282,66 @@ router.get('/list', async (req, res) => {
   }
 });
 
-// 删除表格数据
+// 删除指定月份的所有数据
+router.delete('/monthly', async (req, res) => {
+  try {
+    const { month, year } = req.query;
+    
+    if (!month || !year) {
+      return res.status(400).json({
+        status: 'error',
+        message: '请提供月份和年份'
+      });
+    }
+
+    // 查询要删除的数据数量
+    const count = await TableData.count({
+      where: {
+        targetYear: parseInt(year),
+        targetMonth: parseInt(month),
+        status: 'completed'
+      }
+    });
+
+    if (count === 0) {
+      return res.status(404).json({
+        status: 'error',
+        message: `${year}年${month}月没有找到数据`
+      });
+    }
+
+    // 软删除指定月份的所有数据
+    const deletedCount = await TableData.update(
+      { status: 'failed' },
+      {
+        where: {
+          targetYear: parseInt(year),
+          targetMonth: parseInt(month),
+          status: 'completed'
+        }
+      }
+    );
+
+    res.json({
+      status: 'success',
+      message: `成功删除${year}年${month}月的${count}条数据`,
+      data: {
+        deletedCount: count,
+        month: month,
+        year: year
+      }
+    });
+  } catch (error) {
+    console.error('删除月份数据失败:', error);
+    res.status(500).json({
+      status: 'error',
+      message: '删除月份数据失败',
+      error: error.message
+    });
+  }
+});
+
+// 删除单个表格数据
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;

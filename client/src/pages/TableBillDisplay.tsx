@@ -21,6 +21,7 @@ import {
   Tabs,
   Badge,
   Tooltip,
+  Modal,
 } from 'antd';
 import {
   TableOutlined,
@@ -29,6 +30,7 @@ import {
   FileExcelOutlined,
   FolderOutlined,
   CalendarOutlined,
+  DeleteOutlined,
 } from '@ant-design/icons';
 import { useQuery } from 'react-query';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -267,6 +269,43 @@ const TableBillDisplay: React.FC = () => {
     setSearchParams({});
   };
 
+  // 删除指定月份的所有数据
+  const handleDeleteMonthlyData = async () => {
+    if (dateMode !== 'single' || !selectedMonth) {
+      message.warning('请先选择具体的月份');
+      return;
+    }
+
+    const [year, month] = selectedMonth.split('-');
+    
+    Modal.confirm({
+      title: '确认删除',
+      content: `确定要删除 ${year}年${month}月 的所有表格数据吗？此操作不可恢复！`,
+      okText: '确认删除',
+      okType: 'danger',
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          const response = await tableDataAPI.deleteMonthlyData({
+            month: month,
+            year: parseInt(year)
+          });
+          
+          if (response.status === 'success') {
+            message.success(response.message);
+            // 刷新数据
+            refetch();
+          } else {
+            message.error(response.message || '删除失败');
+          }
+        } catch (error) {
+          console.error('删除月份数据失败:', error);
+          message.error('删除失败，请重试');
+        }
+      }
+    });
+  };
+
   // 导出当前工作表数据
   const exportCurrentSheetData = () => {
     if (!currentSheet || currentSheet.data.length === 0) {
@@ -444,31 +483,31 @@ const TableBillDisplay: React.FC = () => {
       };
     });
     
-    // 添加账单信息列
-    columns.push({
-      title: '账单信息',
-      key: 'billInfo',
-      width: '10%',  // 使用百分比宽度
-      fixed: 'right', // 固定在右侧
-      render: (_: any, record: any) => (
-        <div style={{ textAlign: 'center', lineHeight: '1.2' }}>
-          <div style={{ 
-            color: record._billType === '收入' ? '#52c41a' : '#ff4d4f', 
-            fontSize: '11px',
-            fontWeight: 'bold'
-          }}>
-            {record._billType === '收入' ? '+' : '-'}¥{record._billAmount?.toLocaleString()}
-          </div>
-          <div style={{ 
-            color: '#999', 
-            fontSize: '10px',
-            marginTop: '2px'
-          }}>
-            {dayjs(record._billDate).format('MM-DD')}
-          </div>
-        </div>
-      ),
-    });
+    // // 添加账单信息列
+    // columns.push({
+    //   title: '账单信息',
+    //   key: 'billInfo',
+    //   width: '10%',  // 使用百分比宽度
+    //   fixed: 'right', // 固定在右侧
+    //   render: (_: any, record: any) => (
+    //     <div style={{ textAlign: 'center', lineHeight: '1.2' }}>
+    //       <div style={{ 
+    //         color: record._billType === '收入' ? '#52c41a' : '#ff4d4f', 
+    //         fontSize: '11px',
+    //         fontWeight: 'bold'
+    //       }}>
+    //         {record._billType === '收入' ? '+' : '-'}¥{record._billAmount?.toLocaleString()}
+    //       </div>
+    //       <div style={{ 
+    //         color: '#999', 
+    //         fontSize: '10px',
+    //         marginTop: '2px'
+    //       }}>
+    //         {dayjs(record._billDate).format('MM-DD')}
+    //       </div>
+    //     </div>
+    //   ),
+    // });
 
     return columns;
   };
@@ -626,7 +665,15 @@ const TableBillDisplay: React.FC = () => {
               icon={<FileExcelOutlined />}
               onClick={() => navigate('/excel-analysis')}
             >
-              Excel分析
+              导入Excel数据
+            </Button>
+            <Button
+              danger
+              icon={<DeleteOutlined />}
+              onClick={handleDeleteMonthlyData}
+              disabled={sheetsData.totalRecords === 0}
+            >
+              删除本月数据
             </Button>
           </Space>
         }

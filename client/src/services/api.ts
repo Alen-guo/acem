@@ -299,6 +299,20 @@ export const tableDataAPI = {
         return response.data;
     },
 
+    // 删除指定月份的所有数据
+    deleteMonthlyData: async (params: {
+        month: string;
+        year: number;
+    }) => {
+        const response = await api.delete('/table-data/monthly', {
+            params: {
+                month: params.month,
+                year: params.year
+            }
+        });
+        return response.data;
+    },
+
     // 获取表格详情
     getTableDetail: async (id: string) => {
         const response = await api.get(`/table-data/${id}`);
