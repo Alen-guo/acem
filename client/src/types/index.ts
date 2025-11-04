@@ -190,7 +190,7 @@ export interface Bill {
     amount: number;
     type: BillType;
     category: string;
-    date: Date;
+    billDate: Date;  // 改为 billDate 匹配后端
     month: string; // 格式：YYYY-MM
     year: number;
     status: BillStatus;

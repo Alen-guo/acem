@@ -599,7 +599,7 @@ const TableBillDisplay: React.FC = () => {
             />
           </Card>
         </Col>
-        <Col span={4}>
+        {/* <Col span={4}>
           <Card>
             <Statistic
               title="收入"
@@ -609,8 +609,8 @@ const TableBillDisplay: React.FC = () => {
               valueStyle={{ color: '#3f8600' }}
             />
           </Card>
-        </Col>
-        <Col span={4}>
+        </Col> */}
+        {/* <Col span={4}>
           <Card>
             <Statistic
               title="支出"
@@ -620,8 +620,8 @@ const TableBillDisplay: React.FC = () => {
               valueStyle={{ color: '#cf1322' }}
             />
           </Card>
-        </Col>
-        <Col span={4}>
+        </Col> */}
+        {/* <Col span={4}>
           <Card>
             <Statistic
               title="结余"
@@ -633,7 +633,7 @@ const TableBillDisplay: React.FC = () => {
               }}
             />
           </Card>
-        </Col>
+        </Col> */}
       </Row>
 
       {/* Excel工作表展示 */}

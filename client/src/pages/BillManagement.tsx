@@ -59,7 +59,7 @@ const BillManagement: React.FC = () => {
   // 状态管理
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [editingBill, setEditingBill] = useState<Bill | null>(null);
-  const [dateMode, setDateMode] = useState<'month' | 'range'>('month');
+  const [dateMode, setDateMode] = useState<'month' | 'range' | 'year'>('month');
   const [searchParams, setSearchParams] = useState({
     page: 1,
     limit: 10,
@@ -177,8 +177,8 @@ const BillManagement: React.FC = () => {
     },
     {
       title: '日期',
-      dataIndex: 'date',
-      key: 'date',
+      dataIndex: 'billDate',
+      key: 'billDate',
       width: 120,
       render: (date: string) => dayjs(date).format('YYYY-MM-DD'),
     },
@@ -254,6 +254,12 @@ const BillManagement: React.FC = () => {
       newParams.month = String(Number(values.month)); // month传字符串
       delete newParams.startDate;
       delete newParams.endDate;
+    } else if (dateMode === 'year') {
+      // 全年搜索：只传年份，不传月份
+      newParams.year = Number(values.year);
+      delete newParams.month;
+      delete newParams.startDate;
+      delete newParams.endDate;
     } else if (dateMode === 'range' && values.dateRange) {
       newParams.startDate = values.dateRange[0].startOf('day').toISOString();
       newParams.endDate = values.dateRange[1].endOf('day').toISOString();
@@ -267,10 +273,9 @@ const BillManagement: React.FC = () => {
   // 处理表格分页
   const handleTableChange = (pagination: any) => {
     setSearchParams({
-      ...searchParams,
+      ...searchParams, // 保留所有现有的搜索参数
       page: pagination.current,
       limit: pagination.pageSize,
-      month: String(searchParams.month), // 保证month字段为字符串
     });
   };
 
@@ -286,7 +291,7 @@ const BillManagement: React.FC = () => {
     setIsModalVisible(true);
     billForm.setFieldsValue({
       ...bill,
-      date: dayjs(bill.date),
+      date: dayjs(bill.billDate),
     });
   };
 
@@ -371,7 +376,11 @@ const BillManagement: React.FC = () => {
         <Col span={6}>
           <Card>
             <Statistic
-              title={`${searchParams.month || (new Date().getMonth() + 1)}月收入`}
+              title={
+                dateMode === 'year' 
+                  ? `${searchParams.year || new Date().getFullYear()}年收入`
+                  : `${searchParams.month || (new Date().getMonth() + 1)}月收入`
+              }
               value={stats?.currentMonthIncome || 0}
               precision={2}
               prefix="¥"
@@ -382,7 +391,11 @@ const BillManagement: React.FC = () => {
         <Col span={6}>
           <Card>
             <Statistic
-              title={`${searchParams.month || (new Date().getMonth() + 1)}月支出`}
+              title={
+                dateMode === 'year' 
+                  ? `${searchParams.year || new Date().getFullYear()}年支出`
+                  : `${searchParams.month || (new Date().getMonth() + 1)}月支出`
+              }
               value={stats?.currentMonthExpense || 0}
               precision={2}
               prefix="¥"
@@ -393,7 +406,11 @@ const BillManagement: React.FC = () => {
         <Col span={6}>
           <Card>
             <Statistic
-              title={`${searchParams.month || (new Date().getMonth() + 1)}月结余`}
+              title={
+                dateMode === 'year' 
+                  ? `${searchParams.year || new Date().getFullYear()}年结余`
+                  : `${searchParams.month || (new Date().getMonth() + 1)}月结余`
+              }
               value={stats?.currentMonthBalance || 0}
               precision={2}
               prefix="¥"
@@ -431,6 +448,7 @@ const BillManagement: React.FC = () => {
             }}
           >
             <Radio.Button value="month">按月份</Radio.Button>
+            <Radio.Button value="year">按年份</Radio.Button>
             <Radio.Button value="range">按日期范围</Radio.Button>
           </Radio.Group>
         </div>
@@ -485,6 +503,17 @@ const BillManagement: React.FC = () => {
                 </Select>
               </Form.Item>
             </>
+          ) : dateMode === 'year' ? (
+            <Form.Item name="year">
+              <Select placeholder="选择年份" style={{ width: 120 }}>
+                {Array.from({ length: 10 }, (_, i) => {
+                  const year = new Date().getFullYear() - i;
+                  return (
+                    <Select.Option key={year} value={year}>{year}年全年</Select.Option>
+                  );
+                })}
+              </Select>
+            </Form.Item>
           ) : (
             <Form.Item name="dateRange">
               <RangePicker
@@ -540,12 +569,13 @@ const BillManagement: React.FC = () => {
           rowKey="id"
           loading={billsLoading}
           pagination={{
-            current: billsData?.data?.currentPage || 1,
+            current: searchParams.page || 1, // 使用搜索参数中的页码
             total: billsData?.data?.total || 0,
             pageSize: searchParams.limit,
             showSizeChanger: true,
             showQuickJumper: true,
             showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条，共 ${total} 条`,
+            pageSizeOptions: ['10', '20', '50', '100'], // 自定义每页条数选项
           }}
           onChange={handleTableChange}
         />

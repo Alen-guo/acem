@@ -192,8 +192,50 @@ router.get('/monthly', async (req, res) => {
       }
     });
 
+    // 计算每个工作表的收入、支出、结余
+    Object.values(sheetGroups).forEach(sheet => {
+      let totalIncome = 0;
+      let totalExpense = 0;
+      
+      if (Array.isArray(sheet.data)) {
+        sheet.data.forEach(row => {
+          // 查找合价列（收入）
+          const incomeKeys = ['合价', '总价', '收入', '金额', '合计金额', '总金额'];
+          for (const key of incomeKeys) {
+            if (row[key] !== undefined && row[key] !== null && row[key] !== '') {
+              const value = parseFloat(row[key]);
+              if (!isNaN(value) && value > 0) {
+                totalIncome += value;
+                break; // 找到一个有效值就跳出
+              }
+            }
+          }
+          
+          // 查找成本总价列（支出）
+          const expenseKeys = ['成本总价', '成本价', '支出', '成本', '成本金额', '总成本'];
+          for (const key of expenseKeys) {
+            if (row[key] !== undefined && row[key] !== null && row[key] !== '') {
+              const value = parseFloat(row[key]);
+              if (!isNaN(value) && value > 0) {
+                totalExpense += value;
+                break; // 找到一个有效值就跳出
+              }
+            }
+          }
+        });
+      }
+      
+      sheet.totalIncome = totalIncome;
+      sheet.totalExpense = totalExpense;
+    });
+
     // 转换为数组并排序
     const sheetsArray = Object.values(sheetGroups).sort((a, b) => b.totalRows - a.totalRows);
+
+    // 计算总体汇总数据
+    const totalIncome = sheetsArray.reduce((sum, sheet) => sum + sheet.totalIncome, 0);
+    const totalExpense = sheetsArray.reduce((sum, sheet) => sum + sheet.totalExpense, 0);
+    const totalCount = sheetsArray.reduce((sum, sheet) => sum + sheet.totalRows, 0);
 
     res.json({
       status: 'success',
@@ -201,11 +243,11 @@ router.get('/monthly', async (req, res) => {
       data: {
         sheets: sheetsArray,
         totalSheets: sheetsArray.length,
-        totalRecords: sheetsArray.reduce((sum, sheet) => sum + sheet.totalRows, 0),
+        totalRecords: totalCount,
         summary: {
-          totalIncome: 0, // 暂时设为0，因为我们没有收入/支出的概念
-          totalExpense: 0,
-          totalCount: sheetsArray.reduce((sum, sheet) => sum + sheet.totalRows, 0)
+          totalIncome: totalIncome,
+          totalExpense: totalExpense,
+          totalCount: totalCount
         },
         queryInfo: {
           month: month,
